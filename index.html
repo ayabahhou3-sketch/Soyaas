@@ -1586,20 +1586,26 @@
         field.appendChild(btn);
       });
     }
-
     function showRoseDetails(roseId) {
       const list = getCurrentList();
       const rose = list.find(r => String(r.id) === String(roseId));
       if (!rose) return;
 
       const box = document.getElementById('roseDetails');
+      if (!box) return;
+
       const replies = Array.isArray(rose.replies) ? rose.replies.filter(Boolean) : [];
       const safeIdArg = JSON.stringify(String(rose.id));
 
       let repliesHTML = '';
-      if (activeGarden === 'fans') {
+      if (activeGarden === 'fans' || activeGarden === 'fansRoses' || !activeGarden || activeGarden !== 'jisoo') {
         const itemsList = replies.length > 0
-          ? replies.map(rep => `<div class="reply-item">🌱 <strong>${rep.sender} (${rep.country}):</strong> ${rep.text}</div>`).join('')
+          ? replies.map(rep => {
+              const sender = rep && rep.sender ? rep.sender : 'زائر';
+              const country = rep && rep.country ? ` (${rep.country})` : '';
+              const text = rep && rep.text ? rep.text : '';
+              return `<div class="reply-item">🌱 <strong>${sender}${country}:</strong> ${text}</div>`;
+            }).join('')
           : '<div style="font-size:12px; color:#cbd5e1; margin-top:4px;">ما كاينش ربيع بعد — كن أول من يجاوب ليزهر ربيع هذه الزهرة!</div>';
 
         repliesHTML = `
@@ -1627,6 +1633,7 @@
         ${repliesHTML}
       `;
       box.classList.remove('hidden');
+      box.style.display = 'block';
     }
 
     async function addReplyToRose(roseId) {
@@ -1646,13 +1653,24 @@
 
       try {
         await appendCloudReply(activeGarden, roseId, replyObj);
+
+        const list = getCurrentList();
+        const targetRose = list.find(r => String(r.id) === String(roseId));
+        if (targetRose) {
+          if (!Array.isArray(targetRose.replies)) targetRose.replies = [];
+          targetRose.replies.push(replyObj);
+        }
+
+        if (typeof fetchCloudGardenList === 'function') {
+          await fetchCloudGardenList(activeGarden === 'jisoo' ? 'jisoo' : 'fans');
+        }
+
         renderGarden();
         showRoseDetails(roseId);
       } catch (err) {
         alert(err.message || 'تعذر حفظ الرد.');
       }
     }
-
     function startQuiz() {
       roundQuestions = pickNextRoundQuestions();
       qIdx = 0;
