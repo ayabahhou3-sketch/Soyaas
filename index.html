@@ -1586,7 +1586,7 @@
         field.appendChild(btn);
       });
     }
-    function showRoseDetails(roseId) {
+        function showRoseDetails(roseId) {
       const list = getCurrentList();
       const rose = list.find(r => String(r.id) === String(roseId));
       if (!rose) return;
@@ -1598,12 +1598,15 @@
       const safeIdArg = JSON.stringify(String(rose.id));
 
       let repliesHTML = '';
-      if (activeGarden === 'fans' || activeGarden === 'fansRoses' || !activeGarden || activeGarden !== 'jisoo') {
+      if (activeGarden === 'fans' || activeGarden === 'fansRoses' || activeGarden !== 'jisoo') {
         const itemsList = replies.length > 0
           ? replies.map(rep => {
-              const sender = rep && rep.sender ? rep.sender : 'زائر';
-              const country = rep && rep.country ? ` (${rep.country})` : '';
-              const text = rep && rep.text ? rep.text : '';
+              if (typeof rep === 'string') {
+                return `<div class="reply-item">🌱 <strong>زائر:</strong> ${rep}</div>`;
+              }
+              const sender = rep.sender || rep.name || rep.author || 'زائر';
+              const country = rep.country ? ` (${rep.country})` : '';
+              const text = rep.text || rep.message || rep.body || rep.content || rep.reply || '';
               return `<div class="reply-item">🌱 <strong>${sender}${country}:</strong> ${text}</div>`;
             }).join('')
           : '<div style="font-size:12px; color:#cbd5e1; margin-top:4px;">ما كاينش ربيع بعد — كن أول من يجاوب ليزهر ربيع هذه الزهرة!</div>';
@@ -1624,12 +1627,15 @@
 
       const tagType = rose.type === 'gold' ? '✨ زهرة ذهبية ملكية — ' : '';
       const senderCrown = rose.badge ? '👑 ' : '';
+      const roseSender = rose.sender || rose.name || 'مجهول';
+      const roseCountry = rose.country || '—';
+      const roseAge = rose.age ? ` • ${rose.age} سنة` : '';
 
       box.innerHTML = `
         <div style="color:${rose.type === 'gold' ? '#fde047' : '#fda4af'}; font-weight:700; margin-bottom:4px;">
-          ${tagType}من: ${senderCrown}${rose.sender} (${rose.country} • ${rose.age} سنة)
+          ${tagType}من: ${senderCrown}${roseSender} (${roseCountry}${roseAge})
         </div>
-        <div>"${rose.text}"</div>
+        <div>"${rose.text || rose.message || ''}"</div>
         ${repliesHTML}
       `;
       box.classList.remove('hidden');
@@ -1646,25 +1652,16 @@
       }
 
       const replyObj = {
-        sender: user.name,
-        country: user.country,
+        sender: (user && user.name) ? user.name : 'Aya',
+        country: (user && user.country) ? user.country : 'Maroc',
         text: replyText
       };
 
       try {
         await appendCloudReply(activeGarden, roseId, replyObj);
-
-        const list = getCurrentList();
-        const targetRose = list.find(r => String(r.id) === String(roseId));
-        if (targetRose) {
-          if (!Array.isArray(targetRose.replies)) targetRose.replies = [];
-          targetRose.replies.push(replyObj);
-        }
-
         if (typeof fetchCloudGardenList === 'function') {
           await fetchCloudGardenList(activeGarden === 'jisoo' ? 'jisoo' : 'fans');
         }
-
         renderGarden();
         showRoseDetails(roseId);
       } catch (err) {
